@@ -44,3 +44,5 @@ branch — or wherever a pull request should not hold write credentials.
 **No access configuration is needed.** Workflows in a public repository are
 callable from any repository, so the access policy that a private repository
 would require does not apply here — GitHub rejects setting one at all.
+
+Throwaway line to prove the CI gate.
