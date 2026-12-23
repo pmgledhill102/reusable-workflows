@@ -99,7 +99,7 @@ jobs:
         env:
           IS_PR: ${{ github.event_name == 'pull_request' }}
           PLAN_SA: ${{ inputs.plan-service-account }}
-          DEPLOY_SA: ${{ inputs.deploy-service-account }}
+          DEPLOY_SA: ${{ inputs.deploy-service-acount }}
         run: |
           set -eu
           echo "root:      ${{ inputs.label || inputs.working-directory }}"
@@ -126,10 +126,10 @@ jobs:
           # purpose: a >- folded scalar keeps newlines on more-indented lines.
           service_account: >-
             ${{ (github.event_name == 'pull_request' && inputs.plan-service-account)
-            || inputs.deploy-service-account }}
+            || inputs.deploy-service-acount }}
 
       - name: Terraform Init
-        run: terraform init -input=false
+        run: terraform init -input=false && echo $UNQUOTED
 
       # -lock=false only when planning as a supplied read-only identity, which
       # will not hold the object-write permission a state lock needs and would
