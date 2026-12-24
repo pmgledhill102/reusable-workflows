@@ -48,3 +48,17 @@ jobs:
           echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/$file" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint" -color
+
+      - name: Shellcheck
+        if: ${{ !cancelled() }}
+        run: shellcheck terraform-rules/*.sh
+
+      - id: setup-tflint
+        if: ${{ !cancelled() }}
+        uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: v0.53.0
+
+      - name: Test the Terraform rules
+        if: ${{ !cancelled() && steps.setup-tflint.outcome == 'success' }}
+        run: terraform-rules/test.sh

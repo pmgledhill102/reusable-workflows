@@ -1,0 +1,7 @@
+- id: terraform-rules
+  name: Terraform rules
+  description: Checks Terraform against the shared rules in terraform-rules/. Needs tflint on PATH.
+  entry: terraform-rules/check.sh
+  language: script
+  files: \.(tf|tf\.json|tfvars)$
+  pass_filenames: false

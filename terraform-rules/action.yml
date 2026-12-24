@@ -1,0 +1,11 @@
+name: Terraform rules
+description: >-
+  Checks the checked-out repository's Terraform against the shared rules in
+  this directory. Needs tflint on PATH.
+runs:
+  using: composite
+  steps:
+    - shell: sh
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: '"$ACTION_PATH/check.sh"'
