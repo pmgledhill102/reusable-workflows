@@ -73,6 +73,15 @@ on:
         type: string
         default: "1.17.3"
 
+      lock-timeout:
+        description: >-
+          How long a plan or an apply waits for the state lock when another run
+          holds it, as a Terraform duration such as 5m. Set 0s to fail at once.
+          A plan run as plan-service-account takes no lock, so it never waits.
+        required: false
+        type: string
+        default: "5m"
+
       label:
         description: Short name for this root, used as the plan comment heading.
         required: false
@@ -133,12 +142,16 @@ jobs:
 
       # -lock=false only when planning as a supplied read-only identity, which
       # will not hold the object-write permission a state lock needs and would
-      # fail with 403. A plan needs no lock; the apply still takes one.
+      # fail with 403. A plan needs no lock; the apply still takes one. Any
+      # other plan waits for the lock, so a clash with another run queues it
+      # instead of failing it.
       - name: Terraform Plan
         if: github.event_name == 'pull_request'
         id: plan
         continue-on-error: true
-        run: terraform plan -input=false -no-color ${{ inputs.plan-service-account && '-lock=false' || '' }}
+        env:
+          LOCK_ARG: ${{ inputs.plan-service-account && '-lock=false' || format('-lock-timeout={0}', inputs.lock-timeout) }}
+        run: terraform plan -input=false -no-color "$LOCK_ARG"
 
       - name: Comment PR with plan
         if: github.event_name == 'pull_request'
@@ -179,4 +192,6 @@ jobs:
 
       - name: Terraform Apply
         if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-        run: terraform apply -auto-approve -input=false
+        env:
+          LOCK_TIMEOUT: ${{ inputs.lock-timeout }}
+        run: terraform apply -auto-approve -input=false "-lock-timeout=$LOCK_TIMEOUT"
