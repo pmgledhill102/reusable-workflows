@@ -31,7 +31,8 @@ jobs:
 | `deploy-service-account` | yes | Identity for apply, and for plan when no plan identity is given |
 | `plan-service-account` | no | Read-only identity for plans on a pull request; also switches the plan to `-lock=false` |
 | `project-id` | no | Cloud project id, for logging and auth context |
-| `terraform-version` | no | Defaults to `1.15.8` |
+| `terraform-version` | no | Defaults to `1.17.3` |
+| `lock-timeout` | no | How long a plan or an apply waits for the state lock; defaults to `5m` |
 | `label` | no | Heading for the plan comment; defaults to the working directory |
 
 **Pin to a commit SHA, not a branch.** A mutable ref means a change here
