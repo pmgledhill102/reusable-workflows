@@ -9,6 +9,10 @@ pre-commit, from this one folder, with
 | Rule | Effect | What it catches |
 | --- | --- | --- |
 | `deny_pubsub_can_expire` | blocks | A Pub/Sub subscription without `expiration_policy { ttl = "" }`. Google deletes it after 31 idle days, silently |
+| `deny_cloud_run_idle_cpu_billed` | blocks | A Cloud Run service whose `resources` block does not set `cpu_idle = true`. It is billed for CPU all day, not only while it handles requests |
+| `deny_log_metric_function_type` | blocks | A log metric that filters on `resource.type="cloud_function"`. 2nd gen functions log as `cloud_run_revision`, so the metric stays empty and its alerts never fire |
+| `deny_secret_auto_replication` | blocks | A secret with `replication { auto {} }`. A policy that limits resource locations refuses it, after the plan has passed |
+| `warn_alert_without_severity` | warns | An alert policy without a `severity`. Its email says "No severity", so an urgent alert looks routine |
 
 ## Scope
 
@@ -75,6 +79,7 @@ Then:
 
 ## What it cannot see
 
+- A setting inside a `dynamic` block, for most rules. It passes.
 - A resource made outside Terraform, such as by `gcloud` in a script.
 - A value that is known only at plan time. It passes.
 - A value passed into a module from its caller. Each directory is checked by
