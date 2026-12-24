@@ -1,0 +1,50 @@
+name: CI
+
+# The one pull request workflow for this repository, and `Checks` is its one
+# required check. Add a new check as a step here, never as a workflow of its
+# own.
+#
+# No `paths:` or `branches:` under `pull_request`: a workflow the trigger never
+# started leaves its required check pending forever.
+#
+# No push trigger: the ruleset requires branches to be up to date before a
+# merge, so the pull request's last run already tested the tree that lands on
+# main. If the ruleset ever stops requiring that, add `push: branches: [main]`
+# back in the same change.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Cancel a superseded run of the same pull request, and nothing else.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # Bump both together. The checksum is the publisher's, from
+      # actionlint_<version>_checksums.txt in the same release.
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Give any step added after this one `if: ${{ !cancelled() }}`, so one
+      # run shows every failure.
+      - name: Actionlint
+        run: |
+          file="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$file" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/$file"
+          echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/$file" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
