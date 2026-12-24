@@ -13,9 +13,10 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    # `deps` and not `ci`: release-please releases a `deps` commit and ignores
+    # a `ci` one, and callers run the actions that terraform-job.yaml pins.
     commit-message:
-      prefix: "ci(deps)"
-      include: "scope"
+      prefix: "deps"
     labels:
       - "dependencies"
       - "github-actions"

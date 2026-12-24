@@ -36,6 +36,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The commit check reads every commit the pull request adds.
+          fetch-depth: 0
           persist-credentials: false
 
       # Give any step added after this one `if: ${{ !cancelled() }}`, so one
@@ -62,3 +64,25 @@ jobs:
       - name: Test the Terraform rules
         if: ${{ !cancelled() && steps.setup-tflint.outcome == 'success' }}
         run: terraform-rules/test.sh
+
+      # release-please leaves out a commit it cannot parse and reports nothing,
+      # so a rule added as "Add a rule" would never be released. Merge commits
+      # are skipped: GitHub wrote those. Its "Revert" button writes
+      # `Revert "..."`, which fails here: reword it to `revert: ...`.
+      - name: Conventional Commits
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          pattern='(feat|fix|perf|deps|revert|docs|style|chore|refactor|test|build|ci)(\([a-z0-9._/-]+\))?!?: .+'
+          # Assigned on its own, so a git error fails the step instead of
+          # reading as "no commits".
+          commits="$(git log --no-merges --format='%h %s' "${BASE}..${HEAD}")"
+          bad="$(printf '%s\n' "$commits" | sed '/^$/d' | grep -Ev "^[0-9a-f]+ $pattern" || true)"
+          if [ -n "$bad" ]; then
+            echo '::error::These commit subjects are not Conventional Commits, so release-please would leave them out of every release. See "Releases" in the README, then reword them.'
+            printf '%s\n' "$bad"
+            exit 1
+          fi
+          echo "Every commit subject is a Conventional Commit."

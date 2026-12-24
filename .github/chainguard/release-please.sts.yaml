@@ -1,0 +1,16 @@
+# Release Please (.github/workflows/release-please.yaml): a token of the token
+# broker's release App, to open and update the release pull request and cut the
+# release. An App token, unlike GITHUB_TOKEN, starts workflows, so the release
+# pull request gets its required check.
+#
+# Held to that workflow on main, from a push or a dispatch.
+issuer: https://token.actions.githubusercontent.com
+subject: 'repo:pmgledhill102@33487571/reusable-workflows@1358930822:ref:refs/heads/main'
+claim_pattern:
+  job_workflow_ref: 'pmgledhill102/reusable-workflows/\.github/workflows/release-please\.yaml@refs/heads/main'
+  event_name: '(push|workflow_dispatch)'
+app: release
+permissions:
+  contents: write
+  pull_requests: write
+  issues: write
