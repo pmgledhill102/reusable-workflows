@@ -1,6 +1,6 @@
 # reusable-workflows
 
-Reusable GitHub Actions workflows, called across repositories.
+Reusable GitHub Actions workflows and checks, called across repositories.
 
 Each workflow here is generic: every value identifying a project, an identity
 or a cloud provider is an input, so a workflow describes a mechanism and knows
@@ -45,3 +45,8 @@ branch — or wherever a pull request should not hold write credentials.
 **No access configuration is needed.** Workflows in a public repository are
 callable from any repository, so the access policy that a private repository
 would require does not apply here — GitHub rejects setting one at all.
+
+## `terraform-rules/`
+
+Small Terraform checks, run in CI and in pre-commit from one shared folder. See
+[its README](terraform-rules/README.md).
