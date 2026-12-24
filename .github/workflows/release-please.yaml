@@ -1,0 +1,69 @@
+name: Release Please
+
+# Opens and maintains the release pull request, and tags and publishes the
+# release when that pull request merges. The version comes from the commit
+# subjects since the last release: see "Releases" in the README. Settings are
+# in release-please-config.json, and the current version is in
+# .release-please-manifest.json.
+#
+# It uses a token of the GitHub token broker's release App, never
+# GITHUB_TOKEN: GitHub starts no workflows for what GITHUB_TOKEN does, so the
+# release pull request would never get its required check and could not merge.
+# .github/chainguard/release-please.sts.yaml admits only this file on main.
+#
+# `always-update` in the config is what keeps the release pull request
+# mergeable. The ruleset requires branches to be up to date, and by default
+# release-please leaves the branch alone when a merge adds nothing to the
+# release notes, so the pull request falls behind main. With it, every merge
+# rebuilds the branch on main and the check runs again.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Every write goes through the App token. The job's own token only asks for the
+# OIDC token that the broker exchanges.
+permissions:
+  id-token: write
+
+# One at a time, and never cancelled: two runs could both push to the release
+# branch, and a cancelled one could stop between the tag and the release.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release Please
+    if: github.repository == 'pmgledhill102/reusable-workflows'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # curl reads the bearer headers from stdin (-K -), so no token is in a
+      # command line; both are masked before anything could print them.
+      - name: Token from the broker
+        id: token
+        env:
+          BROKER_DOMAIN: github-token-broker-255182376214.europe-west2.run.app
+        run: |
+          set -eu
+          oidc=$(printf 'header = "Authorization: Bearer %s"\n' "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" |
+            curl -sS --fail-with-body -K - "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${BROKER_DOMAIN}" | jq -r .value)
+          echo "::add-mask::$oidc"
+          body=$(printf 'header = "Authorization: Bearer %s"\n' "$oidc" |
+            curl -sS -K - -X POST "https://${BROKER_DOMAIN}/sts/exchange" \
+              --data-urlencode scope=pmgledhill102/reusable-workflows --data-urlencode identity=release-please) || true
+          token=$(printf '%s' "$body" | jq -r '.token // empty' 2>/dev/null || true)
+          if [ -z "$token" ]; then
+            echo "::error::the token broker refused, so nothing was released: $(printf '%s' "$body" | jq -r '.message // empty' 2>/dev/null || printf '%.200s' "$body")"
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+
+      - name: Run release-please
+        uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+        with:
+          token: ${{ steps.token.outputs.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

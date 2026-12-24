@@ -73,8 +73,9 @@ Then:
    fail. Put `# want: <rule>` on each line that should be flagged.
 3. Run `sh terraform-rules/test.sh`.
 4. Add a row to the table above.
-5. After the merge, publish a release with a new version tag. Dependabot then
-   offers it to each repository as a pull request, and a repository that breaks
+5. Commit it as `feat: ...`, and after the merge, merge the release pull
+   request ([Releases](../README.md#releases)). Dependabot then offers the new
+   version to each repository as a pull request, and a repository that breaks
    the new rule sees it there and not on unrelated work.
 
 ## What it cannot see

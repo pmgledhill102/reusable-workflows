@@ -50,3 +50,27 @@ would require does not apply here — GitHub rejects setting one at all.
 
 Small Terraform checks, run in CI and in pre-commit from one shared folder. See
 [its README](terraform-rules/README.md).
+
+## Releases
+
+[release-please](https://github.com/googleapis/release-please) keeps one
+release pull request open, holding everything merged since the last version.
+Merging it tags the version and publishes the release, and Dependabot then
+offers that version to each caller that pins one. Leave it open to collect more
+changes.
+
+Commit subjects decide the version, so CI requires
+[Conventional Commits](https://www.conventionalcommits.org/):
+
+| Commit | Release |
+| --- | --- |
+| `feat: ...` | minor |
+| `fix: ...`, `perf: ...`, `deps: ...`, `revert: ...` | patch |
+| `feat!: ...`, or a `BREAKING CHANGE:` footer | major |
+| `docs:`, `ci:`, `chore:`, `refactor:`, `test:`, `build:`, `style:` | none on its own |
+
+**A change that can fail a caller's CI is at least a `feat`**: a new blocking
+rule, for example. A changed or removed input is breaking.
+
+Tags do not move. `v1` is an old fixed tag from before versioned releases, not
+"the latest 1.x".
